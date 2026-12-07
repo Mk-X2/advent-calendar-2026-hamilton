@@ -38,8 +38,6 @@ uv run ruff check --fix .
 uv run mypy
 ```
 
-VS Code では推奨拡張機能(Ruff)を入れると、保存時に自動でフォーマットと import の整理が行われます(`.vscode/settings.json`)。
-
 ## CI
 
 GitHub Actions(`.github/workflows/ci.yml`)が `develop` への push と Pull Request で、ruff(フォーマット・リント)、mypy、pytest を実行します。
