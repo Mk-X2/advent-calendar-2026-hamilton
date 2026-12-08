@@ -29,12 +29,29 @@ uv run python -m advent_calendar_2026_hamilton.features.run
 uv run python -m advent_calendar_2026_hamilton.decorators.run
 ```
 
+```bash
+uv run python -m advent_calendar_2026_hamilton.dynamic.run
+```
+
 | サンプル | 内容 |
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本 |
 | `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
 | `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
+| `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
+
+### DAG を動的に構築する(`dynamic`)
+
+DAG の形が決まるタイミングが違う 2 つの方法を、1 つのデータフローで使っています。
+
+| 方法 | 形が決まる時 | 何で決まるか | 有効化 |
+| --- | --- | --- | --- |
+| `@resolve` | Driver の `build()` 時 | 設定(`with_config`) | 設定に `hamilton.enable_power_user_mode: True` |
+| `Parallelizable` / `Collect` | `execute()` の実行中 | データの中身 | `enable_dynamic_execution(allow_experimental_mode=True)` |
+
+- `@resolve` は、設定の `windows` から `@parameterize` を組み立てます。`windows=[2, 3, 5]` なら `rolling_mean_2`、`rolling_mean_3`、`rolling_mean_5` の 3 ノードができます。ノードは `build()` の時点で確定するので、`list_available_variables()` や可視化にもそのまま現れます。
+- `Parallelizable[str]` を返す `store` が店舗名を `yield` すると、`Collect` で受ける `total_by_store` までの区間が店舗の数だけ実行されます。Driver は作り直さず、渡すデータを変えるだけで枝の数が変わります。
 
 ## Hamilton UI で DAG を可視化する
 
@@ -97,12 +114,16 @@ src/advent_calendar_2026_hamilton/
 ├── decorators/
 │   ├── dataflow.py
 │   └── run.py
+├── dynamic/
+│   ├── dataflow.py
+│   └── run.py
 └── ui_tracking/
     └── run.py        # features/dataflow.py を Hamilton UI 付きで実行する
 tests/
 ├── test_basic.py
 ├── test_features.py
-└── test_decorators.py
+├── test_decorators.py
+└── test_dynamic.py
 ```
 
 `dataflow.py` には、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `run.py` 側で行います。
