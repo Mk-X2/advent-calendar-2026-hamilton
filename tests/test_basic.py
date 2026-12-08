@@ -1,22 +1,22 @@
 from hamilton import driver
 
-from advent_calendar_2026_hamilton import dataflow
+from advent_calendar_2026_hamilton.dataflows import basic
 
 
 def test_doubled() -> None:
-    assert dataflow.doubled(3) == 6
+    assert basic.doubled(3) == 6
 
 
 def test_squared() -> None:
-    assert dataflow.squared(3) == 9
+    assert basic.squared(3) == 9
 
 
 def test_total() -> None:
-    assert dataflow.total(doubled=6, squared=9) == 15
+    assert basic.total(doubled=6, squared=9) == 15
 
 
 def test_driver_executes_dataflow() -> None:
-    dr = driver.Builder().with_modules(dataflow).build()
+    dr = driver.Builder().with_modules(basic).build()
 
     result = dr.execute(["total"], inputs={"value": 3})
 

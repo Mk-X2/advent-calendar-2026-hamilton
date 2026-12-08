@@ -12,9 +12,17 @@ uv sync --locked
 
 ## 実行
 
+サンプル名を指定して実行します。
+
 ```bash
-uv run advent-calendar-2026-hamilton
+uv run advent-calendar-2026-hamilton basic
 ```
+
+| サンプル | 内容 |
+| --- | --- |
+| `basic` | 関数名がノード、引数名が依存になる、という基本 |
+| `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
+| `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
 
 ## テスト
 
@@ -46,12 +54,18 @@ GitHub Actions(`.github/workflows/ci.yml`)が `develop` への push と Pull Req
 
 ```
 src/advent_calendar_2026_hamilton/
-├── __init__.py
-├── dataflow.py   # Hamilton のデータフロー(ノード)定義
-└── main.py       # Driver を組み立てて実行するエントリポイント
+├── dataflows/        # 1 モジュール = 1 データフロー
+│   ├── basic.py
+│   ├── features.py
+│   └── decorators.py
+└── main.py           # サンプルごとに Driver を組み立てて実行する
 tests/
-└── test_dataflow.py
+├── test_basic.py
+├── test_features.py
+└── test_decorators.py
 ```
+
+データフローのモジュールには、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `main.py` 側で行います。
 
 ## サプライチェーン攻撃対策
 
