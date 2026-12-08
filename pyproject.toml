@@ -8,9 +8,6 @@ dependencies = [
     "apache-hamilton[cli,sdk,ui]>=1.90.0",
 ]
 
-[project.scripts]
-advent-calendar-2026-hamilton = "advent_calendar_2026_hamilton.main:main"
-
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
