@@ -24,6 +24,28 @@ uv run advent-calendar-2026-hamilton basic
 | `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
 | `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
 
+## Hamilton UI で DAG を可視化する
+
+[Hamilton UI](https://hamilton.apache.org/concepts/ui/) を使うと、DAG の形、実行履歴、ノードごとの結果や所要時間をブラウザで確認できます。
+
+1. UI を起動します(既定では `http://localhost:8241`、データは `~/.hamilton/db` の SQLite に保存されます)。
+
+   ```bash
+   uv run hamilton ui
+   ```
+
+2. ブラウザで任意のユーザー名を入力し、「New Project」でプロジェクトを作成します。一覧に表示される Project ID を控えます。
+
+3. 別のターミナルで、Project ID とユーザー名を付けてサンプルを実行します。
+
+   ```bash
+   uv run advent-calendar-2026-hamilton features --project-id 1 --username <ユーザー名>
+   ```
+
+   実行ログに出る URL(`.../dashboard/project/1/runs/<run id>`)を開くと実行結果が、サイドバーの「Dataflow」を開くと DAG が表示されます。
+
+`--project-id` と `--username` を省略した場合は UI に何も送らず、これまで通りローカルで実行するだけです。`decorators` は `grading` の設定ごとに 1 回ずつ、計 2 回の実行として記録されます(タグ `grading` で見分けられます)。
+
 ## テスト
 
 ```bash
@@ -58,7 +80,7 @@ src/advent_calendar_2026_hamilton/
 │   ├── basic.py
 │   ├── features.py
 │   └── decorators.py
-└── main.py           # サンプルごとに Driver を組み立てて実行する
+└── main.py           # サンプルごとに Driver を組み立てて実行する(Hamilton UI への送信もここ)
 tests/
 ├── test_basic.py
 ├── test_features.py

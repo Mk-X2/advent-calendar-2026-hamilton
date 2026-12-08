@@ -5,7 +5,7 @@ description = "Apache Hamilton sample project for Advent Calendar 2026"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "apache-hamilton>=1.90.0",
+    "apache-hamilton[cli,sdk,ui]>=1.90.0",
 ]
 
 [project.scripts]
@@ -49,5 +49,5 @@ strict = true
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["hamilton.*"]
+module = ["hamilton.*", "hamilton_sdk.*"]
 ignore_missing_imports = true
