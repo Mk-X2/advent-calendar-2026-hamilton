@@ -1,6 +1,6 @@
 from hamilton import driver
 
-from advent_calendar_2026_hamilton.dataflows import basic
+from advent_calendar_2026_hamilton.basic import dataflow as basic
 
 
 def test_doubled() -> None:

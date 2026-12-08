@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 from hamilton import base, driver
 
-from advent_calendar_2026_hamilton.dataflows import features
+from advent_calendar_2026_hamilton.features import dataflow as features
 
 
 @pytest.fixture

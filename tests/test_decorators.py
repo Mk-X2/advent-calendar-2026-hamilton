@@ -3,7 +3,7 @@ import pytest
 from hamilton import driver
 from hamilton.data_quality.base import DataValidationError
 
-from advent_calendar_2026_hamilton.dataflows import decorators
+from advent_calendar_2026_hamilton.decorators import dataflow as decorators
 
 
 @pytest.fixture
