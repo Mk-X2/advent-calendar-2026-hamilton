@@ -33,12 +33,17 @@ uv run python -m advent_calendar_2026_hamilton.decorators.run
 uv run python -m advent_calendar_2026_hamilton.dynamic.run
 ```
 
+```bash
+uv run python -m advent_calendar_2026_hamilton.caching.run
+```
+
 | サンプル | 内容 |
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本 |
 | `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
 | `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
+| `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`) |
 | `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
 
 ### DAG を動的に構築する(`dynamic`)
@@ -52,6 +57,22 @@ DAG の形が決まるタイミングが違う 2 つの方法を、1 つのデ�
 
 - `@resolve` は、設定の `windows` から `@parameterize` を組み立てます。`windows=[2, 3, 5]` なら `rolling_mean_2`、`rolling_mean_3`、`rolling_mean_5` の 3 ノードができます。ノードは `build()` の時点で確定するので、`list_available_variables()` や可視化にもそのまま現れます。
 - `Parallelizable[str]` を返す `store` が店舗名を `yield` すると、`Collect` で受ける `total_by_store` までの区間が店舗の数だけ実行されます。Driver は作り直さず、渡すデータを変えるだけで枝の数が変わります。
+
+### 結果をキャッシュする(`caching`)
+
+Hamilton は既定では、`execute()` のたびに必要なノードをすべて実行します。Driver に `with_cache()` を付けると、ノードのコードと入力データが前回と同じなら、保存済みの結果を使います。
+
+サンプルは `daily_total` → `taxed_total` → `report` の DAG を、条件を変えながら 4 回実行します。
+
+| 実行 | 実行されるノード |
+| --- | --- |
+| 1 回目 | すべて |
+| 同じ入力 | `report` のみ |
+| `tax_rate` を変更 | `taxed_total`、`report` |
+| `report.csv` を削除 | `report` のみ |
+
+- キャッシュはディスクに保存されるので、Driver を作り直しても引き継がれます。保存先の既定は `./.hamilton_cache` ですが、サンプルでは一時フォルダを使います。
+- キャッシュが見るのはノードの戻り値で、ノードが書き出したファイルの有無は見ません。出力ファイルがあれば完了とみなす luigi とは違う点です。そのため、CSV を書き出す `report` には `@cache(behavior="recompute")` を付けて、毎回実行しています。
 
 ## Hamilton UI で DAG を可視化する
 
@@ -117,13 +138,17 @@ src/advent_calendar_2026_hamilton/
 ├── dynamic/
 │   ├── dataflow.py
 │   └── run.py
+├── caching/
+│   ├── dataflow.py
+│   └── run.py
 └── ui_tracking/
     └── run.py        # features/dataflow.py を Hamilton UI 付きで実行する
 tests/
 ├── test_basic.py
 ├── test_features.py
 ├── test_decorators.py
-└── test_dynamic.py
+├── test_dynamic.py
+└── test_caching.py
 ```
 
 `dataflow.py` には、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `run.py` 側で行います。
