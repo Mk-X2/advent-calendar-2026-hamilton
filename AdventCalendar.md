@@ -5,11 +5,37 @@
 
 そこで気になったのがApache Hamiltonです。Pythonの関数を書くだけで、関数名と引数名から依存関係を組み立ててくれます。
 
-この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところを、Luigiとも比べながらまとめます。Pythonでデータ処理を書いていて、パイプラインツールに興味がある方の参考になれば嬉しいです。
+この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところを、Luigiとも比べながらまとめます。Pythonでデータ処理を書いていて、パイプラインツールに興味がある方向けの記事です。公式の方がチュートリアルは丁寧で正確だと思うので、この記事では私が使ってみて詰まったところや嬉しかったところについて書いていきます。
 
 ## Apache Hamiltonとは
+[Apache Hamilton](https://hamilton.apache.org/)は、Pythonの普通の関数でデータフローを書くためのライブラリです。現在はApache Incubatorで育成中（incubating）のプロジェクトです。
+
+一番の特徴は、関数の定義がそのまま依存関係の定義になることです。
+
+```python
+# basic/dataflow.py
+def doubled(value: int) -> int:
+    return value * 2
+
+
+def squared(value: int) -> int:
+    return value**2
+
+
+def total(doubled: int, squared: int) -> int:
+    return doubled + squared
+```
+
+
+
+`total`の引数名が`doubled`と`squared`なので、Hamiltonは「`total`は`doubled`と`squared`の結果を使う」と判断し、自動でDAG（有向非巡回グラフ）を組み立てます。組み立てと実行を担当するのがDriverで、欲しい結果の名前を渡すと、それに必要な関数だけを実行してくれます。
+
+なお、HamiltonはAirflowのようなオーケストレーターではありません。スケジュール実行や計算環境の用意は守備範囲外で、必要ならAirflowなどのタスクの中からHamiltonを呼び出して組み合わせます（[公式の比較](https://hamilton.apache.org/get-started/why-hamilton/)）。
 
 ## 動かしてみる
+まず最初にものすごく単純なパイプラインを構築して実行してみましょう。先ほどのbasiv
+
+
 
 ## Apache Hamiltonの嬉しいところ
 これはあくまでも自分目線での話ですが、Apache Hamiltonを使ってみて以下の点が嬉しいです。
