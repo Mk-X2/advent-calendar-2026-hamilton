@@ -59,6 +59,49 @@
 * パイプラインを実行しなくても、タスクの依存関係を図で確認できる（Luigiでは[依存関係を抽出してGraphvizで描くコードを自作](https://blog.nnn.dev/entry/luigi-pipeline-visualization)していました……）
 
 ## 実行時アサーション
+データ処理では、コードは正しいのにデータの方がおかしい、ということがよくあります。Hamiltonでは、関数に`@check_output`を付けるだけで、その関数の出力を実行時に検証できます。
+
+```python
+import pandas as pd
+from hamilton.function_modifiers import check_output
+
+
+@check_output(range=(0.0, 1.0), importance="fail")
+def normalized(scores: pd.Series, max_score: float = 100.0) -> pd.Series:
+    """得点を 0〜1 に正規化する。範囲外の値があれば実行を失敗させる。"""
+    return scores / max_score
+```
+
+たとえば100点満点のはずの得点に120点が混ざっていると、次のようなエラーでパイプラインが止まります（読みやすいように一部省略しています）。
+
+```text
+DataValidationError: [normalized:range_validator] validator failed.
+Message was: Series contains 1 values in range (0.0,1.0), and 1 outside.
+```
+
+どの関数の、どの検証で引っかかったのかが分かるので、原因を追いやすいです。
+
+注意したいのは、**既定では警告がログに出るだけで、パイプラインは止まらない**ことです。止めたい場合は、上の例のように`importance="fail"`を指定します。
+
+DataFrameの列ごとの型や値の範囲を検証したい場合は、[pandera](https://pandera.readthedocs.io/)のスキーマをそのまま渡せます（`apache-hamilton[pandera]`で一緒に入ります）。
+
+```python
+import pandera.pandas as pa
+
+answers_schema = pa.DataFrameSchema(
+    {
+        "user_id": pa.Column(str),
+        "score": pa.Column(float, pa.Check.in_range(0, 100)),
+    }
+)
+
+
+@check_output(schema=answers_schema, importance="fail")
+def answers(raw_answers: pd.DataFrame) -> pd.DataFrame:
+    return raw_answers
+```
+
+検証のコードが関数の中に混ざらないのも嬉しいところです。検証が動くのはDriver経由で実行したときだけなので、単体テストで関数を直接呼ぶ分には、今まで通り普通の関数として扱えます。
 
 ## `with_cache()`
 
@@ -93,6 +136,10 @@ Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せま
 | コードや入力の変更 | 既定では検知せず、古い結果が残りうる | ノードの関数と入力の変更は検知する（中で呼ぶ補助関数の変更は検知しない） |
 
 Hamiltonのキャッシュキーはノード名・関数のソースコードのハッシュ・引数の値のハッシュから作られます（[`create_cache_key()`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/caching/cache_key.py#L60-L70)）。どれかが変わるとキーも変わりそのノードが再計算されるのですが、**補助関数の変更までは検知できない**ところが気になりました。これはHamiltonではノードの関数のみを[`source = inspect.getsource(source)`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/graph_types.py#L99)で取り出すので、その中の補助関数の変更を検知しないからです。
+
+また、Luigiの`task_namespace`のような名前空間は基本的になく、モジュールを分けても関数名は全体で重複できないところも気になりました（`@subdag`を使えば接頭辞を付けて分けられます）。
+
+ここはLuigiとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。まだ試せていませんが、公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
 
 
 ## まとめ
