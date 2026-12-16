@@ -103,6 +103,23 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
 `ui_tracking/run.py` は `features/run.py` に、`basic/run_ui.py` は `basic/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
 
+## Graphviz で DAG を画像にする
+
+UI を起動しなくても、Driver から DAG を画像に書き出せます。[Graphviz](https://graphviz.org/download/) 本体(`dot` コマンド)は別途インストールが必要です。
+
+```bash
+brew install graphviz
+```
+
+```bash
+uv run python -m basic.visualize
+```
+
+- `images/basic_all.png`: DAG 全体(`display_all_functions()`)
+- `images/basic_total.png`: `total` を求めるときに実行されるノードだけ(`visualize_execution()`)
+
+どちらも DAG を組み立てるだけで、関数は実行しません。
+
 ## テスト
 
 ```bash
@@ -136,7 +153,8 @@ src/
 ├── basic/
 │   ├── dataflow.py   # データフローの定義
 │   ├── run.py        # Driver を組み立てて実行する
-│   └── run_ui.py     # run.py と同じ実行を Hamilton UI 付きで行う
+│   ├── run_ui.py     # run.py と同じ実行を Hamilton UI 付きで行う
+│   └── visualize.py  # DAG を Graphviz で画像にする
 ├── features/
 │   ├── dataflow.py
 │   └── run.py
