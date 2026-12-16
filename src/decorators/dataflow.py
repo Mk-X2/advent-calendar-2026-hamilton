@@ -19,15 +19,17 @@ answers_schema = pa.DataFrameSchema(
 )
 
 
+# 出力に範囲外の値があれば、Driver 経由の実行を失敗させる。
 @check_output(range=(0.0, 1.0), importance="fail")
 def normalized(scores: pd.Series, max_score: float = 100.0) -> pd.Series:
-    """得点を 0〜1 に正規化する。範囲外の値があれば実行を失敗させる。"""
+    """得点を 0〜1 に正規化する。"""
     return scores / max_score
 
 
+# 列の型と値の範囲を pandera のスキーマで検証する。
 @check_output(schema=answers_schema, importance="fail")
 def answers(raw_answers: pd.DataFrame) -> pd.DataFrame:
-    """列の型と値の範囲を pandera で検証する。違反があれば実行を失敗させる。"""
+    """ユーザーごとの得点の表。"""
     return raw_answers
 
 
