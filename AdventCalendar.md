@@ -56,13 +56,15 @@
     * panderaとの組み合わせも可
     * データがちょっと変な状態になっている時にパイプラインを停止可能
 * `with_cache()`を付けると多くのパイプラインツールと同様に重い処理を再実行しなくても済む
-* タスクの依存関係を実行しなくても図で可視化できる（Luigiでは`deps_tree`でテキストのツリーを出して追っていたので、つらかったです……）
+* パイプラインを実行しなくても、タスクの依存関係を図で確認できる（Luigiでは[依存関係を抽出してGraphvizで描くコードを自作](https://blog.nnn.dev/entry/luigi-pipeline-visualization)していました……）
 
 ## 実行時アサーション
 
 ## `with_cache()`
 
 ## graphvizを使った可視化
+以前Luigiを使っていたときは、`requires()`を再帰的にたどって依存関係を取り出し、Graphvizで描くコードを[自分で書いていました](https://blog.nnn.dev/entry/luigi-pipeline-visualization)。Hamiltonなら、基本的な図はメソッド1つで描けます。
+
 Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せます。パイプラインを実行する必要もありません。
 
 {{PLACEHOLDER(basic/visualize.py)}}
