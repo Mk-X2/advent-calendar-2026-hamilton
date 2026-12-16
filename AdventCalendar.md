@@ -1,7 +1,7 @@
 # Apache Hamilton入門
 
 ## はじめに
-データパイプラインを書くとき、私はこれまでLuigiを使ってきました。中間生成物がファイルとして残るのは便利なのですが、タスク同士の配線やテストのたびに入出力ファイルを差し替える作業がつらいと感じることもありました。そこで気になったのがApache Hamiltonです。Pythonの関数を書くだけで関数名と引数名から依存関係を組み立ててくれます。
+データパイプラインを書くとき、私はこれまでLuigiを使ってきました。中間生成物がファイルとして残るのは便利なのですが、タスク同士の配線や、テストのたびに入出力ファイルを差し替える作業がつらいと感じることもありました。そこで気になったのがApache Hamiltonです。Pythonの関数を書くだけで関数名と引数名から依存関係を組み立ててくれます。
 
 この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところをLuigiとも比べながらまとめます。Pythonでデータ処理を書いていてパイプラインツールに興味がある方向けの記事です。公式の方がチュートリアルは丁寧で正確だと思うので、（入門記事ならもっと他に書くべきことはあるかと思いますが）この記事では私が使ってみて詰まったところや嬉しかったところについて書いていきます。
 
@@ -20,6 +20,8 @@
 
 ## 動かしてみる
 まずは、先ほどの`basic/dataflow.py`を動かしてみます。ものすごく単純なパイプラインですがHamiltonの基本はこれだけで掴めます。
+
+`uv add "apache-hamilton[cli,sdk,ui]"`でインストールできます（Hamilton UIを使わないなら`apache-hamilton`だけで十分です）。
 
 実行する側のコードはこちらです。Driverに`dataflow.py`を渡してDAGを組み立て、欲しい結果の名前（`total`）と入力の値（`value`）を指定して実行します。
 
@@ -42,6 +44,7 @@ tracker = adapters.HamiltonTracker(
     dag_name="basic",
 )
 dr = driver.Builder().with_modules(dataflow).with_adapters(tracker).build()
+dr.execute(["total"], inputs={"value": 3})
 ```
 
 `uv run hamilton ui`でUIを起動し、ブラウザでプロジェクトを作ってからこのコードを実行すると、Dataflow画面に次のようなDAGが表示されます。
@@ -65,7 +68,7 @@ dr = driver.Builder().with_modules(dataflow).with_adapters(tracker).build()
 * パイプラインを実行しなくても、タスクの依存関係を図で確認できる（Luigiでは[依存関係を抽出してGraphvizで描くコードを自作](https://blog.nnn.dev/entry/luigi-pipeline-visualization)していました……）
 
 ## 実行時アサーション
-データ処理では、コードは正しいのにデータの方がおかしい、ということがよくあります。Hamiltonでは、関数に`@check_output`を付けるだけで、その関数の出力を実行時に検証できます。
+データ処理では、エラーは出ていないのに結果がおかしい、ということがよくあります。元のデータがおかしいこともあれば、悲しいことに自分のコードが間違っていることもあります（こちらは本来、単体テストで検出すべきことな気もしますが……）。Hamiltonでは、関数に`@check_output`を付けるだけで、その関数の出力を実行時に検証できるので、どちらの場合でも早めに気づきやすくなります。
 
 ```python
 import pandas as pd
@@ -186,11 +189,11 @@ Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せま
 | 出力を消すと | そのタスクを再実行（依存関係を見て下流タスクが実行済みであれば実行されないが） | キャッシュは出力ファイルの有無を見ない |
 | コードや入力の変更 | 既定では検知せず、古い結果が残りうる | ノードの関数と入力の変更は検知する（中で呼ぶ補助関数の変更は検知しない） |
 
-Hamiltonのキャッシュキーはノード名・関数のソースコードのハッシュ・引数の値のハッシュから作られます（[`create_cache_key()`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/caching/cache_key.py#L60-L70)）。どれかが変わるとキーも変わりそのノードが再計算されるのですが、**補助関数の変更までは検知できない**ところが気になりました。これはHamiltonではノードの関数のみを[`source = inspect.getsource(source)`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/graph_types.py#L99)で取り出すので、その中の補助関数の変更を検知しないからです。
+Hamiltonのキャッシュキーはノード名・関数のソースコードのハッシュ・引数の値のハッシュから作られます（[`create_cache_key()`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/caching/cache_key.py#L58-L68)）。どれかが変わるとキーも変わりそのノードが再計算されるのですが、**補助関数の変更までは検知できない**ところが気になりました。これはHamiltonではノードの関数のみを[`source = inspect.getsource(source)`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/graph_types.py#L99)で取り出すので、その中の補助関数の変更を検知しないからです。
 
 また、Luigiの`task_namespace`のような名前空間は基本的になく、モジュールを分けても関数名は全体で重複できないところも気になりました（`@subdag`を使えば接頭辞を付けて分けられます）。
 
-ここはLuigiとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。まだ試せていませんが、公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
+ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。まだ試せていませんが、公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
 
 
 ## まとめ
