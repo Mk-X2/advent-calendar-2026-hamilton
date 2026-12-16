@@ -56,7 +56,24 @@
     * panderaとの組み合わせも可
     * データがちょっと変な状態になっている時にパイプラインを停止可能
 * `with_cache()`を付けると多くのパイプラインツールと同様に重い処理を再実行しなくても済む
-* タスクの依存関係を可視化できる
+* タスクの依存関係を実行しなくても図で可視化できる（Luigiでは`deps_tree`でテキストのツリーを出して追っていたので、つらかったです……）
+
+## 実行時アサーション
+
+## `with_cache()`
+
+## graphvizを使った可視化
+Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せます。パイプラインを実行する必要もありません。
+
+{{PLACEHOLDER(basic/visualize.py)}}
+
+`display_all_functions()`はDAG全体を、`visualize_execution()`は指定した結果に必要なノードだけを描きます。
+
+![basicのDAG全体](images/basic_all.png)
+
+![totalに必要なノードだけのDAG](images/basic_total.png)
+
+実行には、Pythonの`graphviz`パッケージ（`apache-hamilton[visualization]`で入ります）と、Graphviz本体のインストールが必要です。
 
 ## 本格的なパイプラインを作ってみる
 
