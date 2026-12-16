@@ -1,28 +1,25 @@
 # Apache Hamilton入門
 
 ## はじめに
-データパイプラインを書くとき、私はこれまでLuigiを使ってきました。中間生成物がファイルとして残るのは便利なのですが、タスク同士の配線や、テストのたびに入出力ファイルを差し替える作業がつらいと感じることもありました。
+データパイプラインを書くとき、私はこれまでLuigiを使ってきました。中間生成物がファイルとして残るのは便利なのですが、タスク同士の配線やテストのたびに入出力ファイルを差し替える作業がつらいと感じることもありました。そこで気になったのがApache Hamiltonです。Pythonの関数を書くだけで関数名と引数名から依存関係を組み立ててくれます。
 
-そこで気になったのがApache Hamiltonです。Pythonの関数を書くだけで、関数名と引数名から依存関係を組み立ててくれます。
-
-この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところを、Luigiとも比べながらまとめます。Pythonでデータ処理を書いていて、パイプラインツールに興味がある方向けの記事です。公式の方がチュートリアルは丁寧で正確だと思うので、この記事では私が使ってみて詰まったところや嬉しかったところについて書いていきます。
+この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところをLuigiとも比べながらまとめます。Pythonでデータ処理を書いていてパイプラインツールに興味がある方向けの記事です。公式の方がチュートリアルは丁寧で正確だと思うので、（入門記事ならもっと他に書くべきことはあるかと思いますが）この記事では私が使ってみて詰まったところや嬉しかったところについて書いていきます。
 
 ## Apache Hamiltonとは
-[Apache Hamilton](https://hamilton.apache.org/)は、Pythonの普通の関数でデータフローを書くためのライブラリです。現在はApache Incubatorで育成中（incubating）のプロジェクトです。
+[Apache Hamilton](https://hamilton.apache.org/)は、Pythonの普通の関数でデータフローを書くためのライブラリです。現在はApache Incubatorで育成中のプロジェクトです。
 
 一番の特徴は、関数の定義がそのまま依存関係の定義になることです。
 
 {{PLACEHOLDER(basic/dataflow.py)}}
 
 
-
-`total`の引数名が`doubled`と`squared`なので、Hamiltonは「`total`は`doubled`と`squared`の結果を使う」と判断し、自動でDAG（有向非巡回グラフ）を組み立てます。組み立てと実行を担当するのがDriverで、欲しい結果の名前を渡すと、それに必要な関数だけを実行してくれます。
+`total`の引数名が`doubled`と`squared`なので、Hamiltonは「`total`は`doubled`と`squared`の結果を使う」と判断し、自動でDAG（有向非巡回グラフ）を組み立てます。組み立てと実行を担当するのがDriverで欲しい結果の名前を渡すとそれに必要な関数だけを実行してくれます。
 
 
 なお、HamiltonはAirflowのようなオーケストレーターではありません。スケジュール実行や計算環境の用意は守備範囲外で、必要ならAirflowなどのタスクの中からHamiltonを呼び出して組み合わせます（[公式の比較](https://hamilton.apache.org/get-started/why-hamilton/)）。
 
 ## 動かしてみる
-まずは、先ほどの`basic/dataflow.py`を動かしてみます。ものすごく単純なパイプラインですが、Hamiltonの基本はこれだけで掴めます。
+まずは、先ほどの`basic/dataflow.py`を動かしてみます。ものすごく単純なパイプラインですがHamiltonの基本はこれだけで掴めます。
 
 実行する側のコードはこちらです。Driverに`dataflow.py`を渡してDAGを組み立て、欲しい結果の名前（`total`）と入力の値（`value`）を指定して実行します。
 
@@ -68,7 +65,7 @@ from hamilton.function_modifiers import check_output
 
 @check_output(range=(0.0, 1.0), importance="fail")
 def normalized(scores: pd.Series, max_score: float = 100.0) -> pd.Series:
-    """得点を 0〜1 に正規化する。範囲外の値があれば実行を失敗させる。"""
+    """得点を 0〜1 に正規化する。"""
     return scores / max_score
 ```
 
