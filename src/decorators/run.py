@@ -2,6 +2,7 @@
 
 import pandas as pd
 from hamilton import driver
+from hamilton.data_quality.base import DataValidationError
 
 from decorators import dataflow
 
@@ -25,6 +26,14 @@ def main() -> None:
         print(result["top_3"])
         print(result["passed"])
         print(f"pass_rate={result['pass_rate']}")
+
+    # pandera のスキーマに合わないデータ(120 点)を渡すと、実行が失敗する。
+    raw_answers = pd.DataFrame({"user_id": ["alice", "bob"], "score": [92.0, 120.0]})
+    print("--- pandera")
+    try:
+        dr.execute(["answers"], inputs={"raw_answers": raw_answers})
+    except DataValidationError as error:
+        print(f"DataValidationError: {error}")
 
 
 if __name__ == "__main__":

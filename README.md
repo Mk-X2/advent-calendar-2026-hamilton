@@ -41,7 +41,7 @@ uv run python -m caching.run
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本 |
 | `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
-| `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
+| `decorators` | `@check_output`(出力の検証。pandera のスキーマも使う)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`)。ファイルの読み書きは `@dataloader` / `@datasaver` |
 | `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |

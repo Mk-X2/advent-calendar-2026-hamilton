@@ -5,7 +5,7 @@ description = "Apache Hamilton sample project for Advent Calendar 2026"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "apache-hamilton[cli,sdk,ui,visualization]>=1.90.0",
+    "apache-hamilton[cli,pandera,sdk,ui,visualization]>=1.90.0",
 ]
 
 [build-system]

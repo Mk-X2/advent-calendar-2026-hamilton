@@ -51,6 +51,21 @@ def test_config_when_switches_grading(
     assert result["pass_rate"] == expected_rate
 
 
+def test_pandera_schema_accepts_valid_answers() -> None:
+    raw_answers = pd.DataFrame({"user_id": ["alice"], "score": [92.0]})
+
+    result = _driver("strict").execute(["answers"], inputs={"raw_answers": raw_answers})
+
+    assert result["answers"].equals(raw_answers)
+
+
+def test_pandera_schema_fails_on_out_of_range_score() -> None:
+    raw_answers = pd.DataFrame({"user_id": ["alice"], "score": [120.0]})
+
+    with pytest.raises(DataValidationError):
+        _driver("strict").execute(["answers"], inputs={"raw_answers": raw_answers})
+
+
 def test_check_output_fails_on_out_of_range_scores() -> None:
     out_of_range = pd.Series([120, 50])
 
