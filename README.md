@@ -95,7 +95,13 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
    実行ログに出る URL(`.../dashboard/project/1/runs/<run id>`)を開くと実行結果が、サイドバーの「Dataflow」を開くと DAG が表示されます。
 
-`ui_tracking/run.py` は `features/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
+   `basic` のデータフローを送る場合は、次を実行します。
+
+   ```bash
+   uv run python -m basic.run_ui --project-id 1 --username <ユーザー名>
+   ```
+
+`ui_tracking/run.py` は `features/run.py` に、`basic/run_ui.py` は `basic/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
 
 ## テスト
 
@@ -129,7 +135,8 @@ GitHub Actions(`.github/workflows/ci.yml`)が `develop` への push と Pull Req
 src/
 ├── basic/
 │   ├── dataflow.py   # データフローの定義
-│   └── run.py        # Driver を組み立てて実行する
+│   ├── run.py        # Driver を組み立てて実行する
+│   └── run_ui.py     # run.py と同じ実行を Hamilton UI 付きで行う
 ├── features/
 │   ├── dataflow.py
 │   └── run.py
