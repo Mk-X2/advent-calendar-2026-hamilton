@@ -17,3 +17,8 @@ def squared(value: int) -> int:
 def total(doubled: int, squared: int) -> int:
     """doubled と squared の合計。"""
     return doubled + squared
+
+
+def cubed(value: int) -> int:
+    """入力 value を 3 乗する。total は依存しないので、total だけなら実行されない。"""
+    return value**3

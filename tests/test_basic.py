@@ -11,6 +11,10 @@ def test_squared() -> None:
     assert basic.squared(3) == 9
 
 
+def test_cubed() -> None:
+    assert basic.cubed(3) == 27
+
+
 def test_total() -> None:
     assert basic.total(doubled=6, squared=9) == 15
 
