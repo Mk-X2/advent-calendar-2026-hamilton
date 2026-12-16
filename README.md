@@ -26,7 +26,15 @@ uv run python -m features.run
 ```
 
 ```bash
-uv run python -m decorators.run
+uv run python -m validation.run
+```
+
+```bash
+uv run python -m parameterize.run
+```
+
+```bash
+uv run python -m config_when.run
 ```
 
 ```bash
@@ -41,7 +49,9 @@ uv run python -m caching.run
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本 |
 | `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
-| `decorators` | `@check_output`(出力の検証。pandera のスキーマも使う)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
+| `validation` | `@check_output` で出力を検証する。pandera のスキーマも使う |
+| `parameterize` | `@parameterize` で 1 つの関数から複数のノードを作る |
+| `config_when` | `@config.when` で設定に応じて実装を切り替える |
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`)。ファイルの読み書きは `@dataloader` / `@datasaver` |
 | `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
@@ -158,7 +168,13 @@ src/
 ├── features/
 │   ├── dataflow.py
 │   └── run.py
-├── decorators/
+├── validation/
+│   ├── dataflow.py
+│   └── run.py
+├── parameterize/
+│   ├── dataflow.py
+│   └── run.py
+├── config_when/
 │   ├── dataflow.py
 │   └── run.py
 ├── dynamic/
@@ -172,7 +188,9 @@ src/
 tests/
 ├── test_basic.py
 ├── test_features.py
-├── test_decorators.py
+├── test_validation.py
+├── test_parameterize.py
+├── test_config_when.py
 ├── test_dynamic.py
 └── test_caching.py
 ```

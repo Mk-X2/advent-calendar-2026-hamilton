@@ -13,7 +13,16 @@ requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["basic", "caching", "decorators", "dynamic", "features", "ui_tracking"]
+module-name = [
+    "basic",
+    "caching",
+    "config_when",
+    "dynamic",
+    "features",
+    "parameterize",
+    "ui_tracking",
+    "validation",
+]
 
 [tool.uv]
 required-version = ">=0.13.13"
