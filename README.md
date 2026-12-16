@@ -37,6 +37,10 @@ uv run python -m advent_calendar_2026_hamilton.dynamic.run
 uv run python -m advent_calendar_2026_hamilton.caching.run
 ```
 
+```bash
+uv run python -m advent_calendar_2026_hamilton.validation.run
+```
+
 | サンプル | 内容 |
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本 |
@@ -44,6 +48,7 @@ uv run python -m advent_calendar_2026_hamilton.caching.run
 | `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`)。ファイルの読み書きは `@dataloader` / `@datasaver` |
+| `validation` | [Pandera](https://pandera.readthedocs.io/) のスキーマで DataFrame / Series を検証する(`@check_output(schema=...)`) |
 | `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
 
 ### DAG を動的に構築する(`dynamic`)
@@ -74,6 +79,17 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
 - キャッシュはディスクに保存されるので、Driver を作り直しても引き継がれます。保存先の既定は `./.hamilton_cache` ですが、サンプルでは一時フォルダを使います。
 - キャッシュはファイルの中身や有無を見ません。出力ファイルがあれば完了とみなす luigi とは違う点です。`@dataloader` / `@datasaver` も既定ではキャッシュの対象なので、`with_cache()` に `default_loader_behavior="recompute"` と `default_saver_behavior="recompute"` を渡して、毎回実行しています。
+
+### Pandera でデータを検証する(`validation`)
+
+`@check_output` の `schema` に [Pandera](https://pandera.readthedocs.io/) のスキーマを渡すと、ノードの出力を検証できます。違反があった時の動きは `importance` で決まります。
+
+| ノード | 検証の対象 | `importance` | 違反があった時 |
+| --- | --- | --- | --- |
+| `raw_data` | DataFrame(列ごとの型、範囲、欠損) | `fail` | `DataValidationError` で実行を止める |
+| `target` | Series | `warn` | 警告のログを出して続行する |
+
+- `@check_output` を付けた関数は、検証前の値(`raw_data_raw`)、検証結果(`raw_data_pandera_schema_validator`)、検証後の値(`raw_data`)の 3 ノードになります。サンプルでは `overrides` で `raw_data_raw` を壊れたデータに差し替えて、検証が失敗する様子を見ています。
 
 ## Hamilton UI で DAG を可視化する
 
@@ -142,6 +158,9 @@ src/advent_calendar_2026_hamilton/
 ├── caching/
 │   ├── dataflow.py
 │   └── run.py
+├── validation/
+│   ├── dataflow.py
+│   └── run.py
 └── ui_tracking/
     └── run.py        # features/dataflow.py を Hamilton UI 付きで実行する
 tests/
@@ -149,7 +168,8 @@ tests/
 ├── test_features.py
 ├── test_decorators.py
 ├── test_dynamic.py
-└── test_caching.py
+├── test_caching.py
+└── test_validation.py
 ```
 
 `dataflow.py` には、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `run.py` 側で行います。

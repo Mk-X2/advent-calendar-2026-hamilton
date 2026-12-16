@@ -6,6 +6,8 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "apache-hamilton[cli,sdk,ui]>=1.90.0",
+    "pandera[pandas]>=0.36.0",
+    "scikit-learn>=1.9.1",
 ]
 
 [build-system]
@@ -46,5 +48,5 @@ strict = true
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["hamilton.*", "hamilton_sdk.*"]
+module = ["hamilton.*", "hamilton_sdk.*", "sklearn.*"]
 ignore_missing_imports = true
