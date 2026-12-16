@@ -22,12 +22,29 @@
 なお、HamiltonはAirflowのようなオーケストレーターではありません。スケジュール実行や計算環境の用意は守備範囲外で、必要ならAirflowなどのタスクの中からHamiltonを呼び出して組み合わせます（[公式の比較](https://hamilton.apache.org/get-started/why-hamilton/)）。
 
 ## 動かしてみる
-まず最初にものすごく単純なパイプラインとして先ほどのbasic/dataflow.pyを動かしてみます。
+まずは、先ほどの`basic/dataflow.py`を動かしてみます。ものすごく単純なパイプラインですが、Hamiltonの基本はこれだけで掴めます。
+
+実行する側のコードはこちらです。Driverに`dataflow.py`を渡してDAGを組み立て、欲しい結果の名前（`total`）と入力の値（`value`）を指定して実行します。
+
 {{PLACEHOLDER(basic/run.py)}}
 
-{{PLACEHOLDER(WebUIDAG画像)}}
+実行すると、`total`の結果が返ってきます。
 
+{{PLACEHOLDER(実行結果)}}
 
+`value`が3なので、2倍した6と2乗した9を足して15です。`doubled`や`squared`を呼び出すコードはどこにも書いていませんが、`total`に必要な関数としてHamiltonが実行してくれました。
+
+となると、関数同士がどうつながっているのか気になりますよね。Hamilton UIを使うと、DAGをブラウザで確認できます。コードの変更は、Driverに`HamiltonTracker`を足すだけです。
+
+{{PLACEHOLDER(basic/run_ui.py)}}
+
+`uv run hamilton ui`でUIを起動し、ブラウザでプロジェクトを作ってからこのコードを実行すると、Dataflow画面に次のようなDAGが表示されます。
+
+![Hamilton UIのDataflow画面に表示したbasicのDAG](images/webui_dag.png)
+
+`value`から枝分かれした`doubled`と`squared`が、`total`に合流しています。引数名を合わせただけで、この形が組み上がりました。
+
+図には`cubed`もありますが、`total`の計算には必要ないので、今回は実行されていません。欲しい結果を指定すれば、必要なところだけを動かしてくれるわけです。
 
 ## Apache Hamiltonの嬉しいところ
 これはあくまでも自分目線での話ですが、Apache Hamiltonを使ってみて以下の点が嬉しいです。
