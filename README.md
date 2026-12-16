@@ -18,23 +18,23 @@ uv sync --locked
 - `run.py`: Driver を組み立てて実行するスクリプト
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.basic.run
+uv run python -m basic.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.features.run
+uv run python -m features.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.decorators.run
+uv run python -m decorators.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.dynamic.run
+uv run python -m dynamic.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.caching.run
+uv run python -m caching.run
 ```
 
 | サンプル | 内容 |
@@ -90,7 +90,7 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 3. 別のターミナルで、Project ID とユーザー名を付けて `ui_tracking` サンプルを実行します。
 
    ```bash
-   uv run python -m advent_calendar_2026_hamilton.ui_tracking.run --project-id 1 --username <ユーザー名>
+   uv run python -m ui_tracking.run --project-id 1 --username <ユーザー名>
    ```
 
    実行ログに出る URL(`.../dashboard/project/1/runs/<run id>`)を開くと実行結果が、サイドバーの「Dataflow」を開くと DAG が表示されます。
@@ -126,7 +126,7 @@ GitHub Actions(`.github/workflows/ci.yml`)が `develop` への push と Pull Req
 ## 構成
 
 ```
-src/advent_calendar_2026_hamilton/
+src/
 ├── basic/
 │   ├── dataflow.py   # データフローの定義
 │   └── run.py        # Driver を組み立てて実行する
@@ -153,6 +153,8 @@ tests/
 ```
 
 `dataflow.py` には、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `run.py` 側で行います。
+
+サンプルを追加するときは、`pyproject.toml` の `[tool.uv.build-backend]` の `module-name` にもフォルダ名を足します。
 
 ## サプライチェーン攻撃対策
 

@@ -3,7 +3,7 @@
 import pandas as pd
 from hamilton import base, driver
 
-from advent_calendar_2026_hamilton.features import dataflow
+from features import dataflow
 
 
 def main() -> None:

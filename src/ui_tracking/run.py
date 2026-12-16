@@ -9,7 +9,7 @@ import pandas as pd
 from hamilton import base, driver
 from hamilton_sdk import adapters
 
-from advent_calendar_2026_hamilton.features import dataflow
+from features import dataflow
 
 
 def main() -> None:

@@ -7,7 +7,7 @@ import pandas as pd
 from hamilton import driver
 from hamilton.caching.adapter import CachingEventType
 
-from advent_calendar_2026_hamilton.caching import dataflow
+from caching import dataflow
 
 
 def build_driver(cache_dir: Path) -> driver.Driver:

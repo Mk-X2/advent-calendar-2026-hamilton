@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import pandas as pd
 from hamilton import driver, settings
 
-from advent_calendar_2026_hamilton.dynamic import dataflow
+from dynamic import dataflow
 
 
 def build_driver(windows: Sequence[int]) -> driver.Driver:
