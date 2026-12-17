@@ -86,7 +86,7 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
 ### Luigi と併用する(`with_luigi`)
 
-解答データから回答が速すぎるユーザーを除き(`CleanAnswers`)、問題ごとに集計する(`QuestionStats`)パイプラインです。このサンプルだけ、データフローが 2 つあります。
+回答データから回答が速すぎるユーザーを除き(`CleanAnswers`)、問題ごとに集計する(`QuestionStats`)パイプラインです。このサンプルだけ、データフローが 2 つあります。
 
 - `tasks.py`: Luigi のタスク。抽象基底クラス `HamiltonTask` が、Driver の実行と CSV への保存を引き受けます。
 - `cleaning.py`、`scoring.py`: 各タスクの中身になる Hamilton のデータフロー。

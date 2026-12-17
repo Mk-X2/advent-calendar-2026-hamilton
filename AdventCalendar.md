@@ -217,12 +217,12 @@ Hamiltonのキャッシュキーはノード名・関数のソースコードの
 
 ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。
 
-実際に、解答データから回答が速すぎるユーザーを除き、問題ごとに集計する[小さなパイプライン](https://github.com/Mk-X2/advent-calendar-2026-hamilton/tree/develop/src/with_luigi)を作ってみました。Driverの実行とCSVへの保存を基底クラス`HamiltonTask`にまとめておくと、各タスクはこれだけで書けます。
+実際に、回答データから回答が速すぎるユーザーを除き、問題ごとに集計する[小さなパイプライン](https://github.com/Mk-X2/advent-calendar-2026-hamilton/tree/develop/src/with_luigi)を作ってみました。Driverの実行とCSVへの保存を基底クラス`HamiltonTask`にまとめておくと、各タスクはこれだけで書けます。
 
 ```python
 @requires(CleanAnswers)
 class QuestionStats(HamiltonTask):
-    """問題ごとの正答率と平均解答時間を求める。"""
+    """問題ごとの正答率と平均回答時間を求める。"""
 
     task_namespace = "scoring"
     dataflow = scoring  # Hamiltonの関数を書いたモジュール

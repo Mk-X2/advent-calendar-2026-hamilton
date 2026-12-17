@@ -44,7 +44,7 @@ class HamiltonTask(luigi.Task):
 
 
 class CleanAnswers(HamiltonTask):
-    """回答が速すぎるユーザーの解答を取り除く。"""
+    """回答が速すぎるユーザーの回答を取り除く。"""
 
     task_namespace = "cleaning"
     dataflow = cleaning
@@ -63,7 +63,7 @@ class CleanAnswers(HamiltonTask):
 # @requires が、CleanAnswers への依存と、そのパラメータの受け渡しを引き受ける。
 @requires(CleanAnswers)
 class QuestionStats(HamiltonTask):
-    """問題ごとの正答率と平均解答時間を求める。"""
+    """問題ごとの正答率と平均回答時間を求める。"""
 
     task_namespace = "scoring"
     dataflow = scoring
