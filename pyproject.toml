@@ -21,7 +21,6 @@ module-name = [
     "dynamic",
     "features",
     "parameterize",
-    "ui_tracking",
     "validation",
     "with_luigi",
 ]

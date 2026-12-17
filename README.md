@@ -51,7 +51,7 @@ uv run python -m with_luigi.run
 
 | サンプル | 内容 |
 | --- | --- |
-| `basic` | 関数名がノード、引数名が依存になる、という基本 |
+| `basic` | 関数名がノード、引数名が依存になる、という基本。Hamilton UI と Graphviz での可視化もここにある |
 | `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
 | `validation` | `@check_output` で出力を検証する。pandera のスキーマも使う |
 | `parameterize` | `@parameterize` で 1 つの関数から複数のノードを作る |
@@ -59,7 +59,6 @@ uv run python -m with_luigi.run
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`)。ファイルの読み書きは `@dataloader` / `@datasaver` |
 | `with_luigi` | Luigi と併用する。タスクの分割と出力ファイルの管理は Luigi、タスクの中の計算は Hamilton |
-| `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
 
 ### DAG を動的に構築する(`dynamic`)
 
@@ -117,21 +116,15 @@ uv run hamilton view --output scoring.png src/with_luigi/scoring.py
 
 2. ブラウザで任意のユーザー名を入力し、「New Project」でプロジェクトを作成します。一覧に表示される Project ID を控えます。
 
-3. 別のターミナルで、Project ID とユーザー名を付けて `ui_tracking` サンプルを実行します。
-
-   ```bash
-   uv run python -m ui_tracking.run --project-id 1 --username <ユーザー名>
-   ```
-
-   実行ログに出る URL(`.../dashboard/project/1/runs/<run id>`)を開くと実行結果が、サイドバーの「Dataflow」を開くと DAG が表示されます。
-
-   `basic` のデータフローを送る場合は、次を実行します。
+3. 別のターミナルで、Project ID とユーザー名を付けて `basic` サンプルの UI 版を実行します。
 
    ```bash
    uv run python -m basic.run_ui --project-id 1 --username <ユーザー名>
    ```
 
-`ui_tracking/run.py` は `features/run.py` に、`basic/run_ui.py` は `basic/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
+   実行ログに出る URL(`.../dashboard/project/1/runs/<run id>`)を開くと実行結果が、サイドバーの「Dataflow」を開くと DAG が表示されます。
+
+`basic/run_ui.py` は `basic/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
 
 ## Graphviz で DAG を画像にする
 
@@ -203,13 +196,11 @@ src/
 ├── caching/
 │   ├── dataflow.py
 │   └── run.py
-├── with_luigi/
-│   ├── cleaning.py   # CleanAnswers の中身になるデータフロー
-│   ├── scoring.py    # QuestionStats の中身になるデータフロー
-│   ├── tasks.py      # Luigi のタスク定義
-│   └── run.py
-└── ui_tracking/
-    └── run.py        # features/dataflow.py を Hamilton UI 付きで実行する
+└── with_luigi/
+    ├── cleaning.py   # CleanAnswers の中身になるデータフロー
+    ├── scoring.py    # QuestionStats の中身になるデータフロー
+    ├── tasks.py      # Luigi のタスク定義
+    └── run.py
 tests/
 ├── test_basic.py
 ├── test_features.py
