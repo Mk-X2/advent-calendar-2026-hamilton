@@ -177,7 +177,7 @@ DAG全体を見たいだけなら、コマンド1つでも出せます。Driver�
 uv run hamilton view --output basic.png src/basic/dataflow.py
 ```
 
-どちらの方法でも、Pythonの`graphviz`パッケージ（`apache-hamilton[visualization]`で入ります）と、Graphviz本体（macOSなら`brew install graphviz`）のインストールが必要です。
+どちらの方法でも、Pythonの`graphviz`パッケージ（`apache-hamilton[cli,visualization]`で入ります。`cli`は`hamilton view`用です）と、Graphviz本体（macOSなら`brew install graphviz`）のインストールが必要です。
 
 ## さらに進んだ使い方
 ここまでに紹介したもの以外にも、次のような機能があります。動くサンプルを[リポジトリ](https://github.com/Mk-X2/advent-calendar-2026-hamilton)に置いています。
