@@ -19,7 +19,6 @@ module-name = [
     "caching",
     "config_when",
     "dynamic",
-    "features",
     "parameterize",
     "validation",
     "with_luigi",

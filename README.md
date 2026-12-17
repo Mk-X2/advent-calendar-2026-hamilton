@@ -22,10 +22,6 @@ uv run python -m basic.run
 ```
 
 ```bash
-uv run python -m features.run
-```
-
-```bash
 uv run python -m validation.run
 ```
 
@@ -52,7 +48,6 @@ uv run python -m with_luigi.run
 | サンプル | 内容 |
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本。Hamilton UI と Graphviz での可視化もここにある |
-| `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
 | `validation` | `@check_output` で出力を検証する。pandera のスキーマも使う |
 | `parameterize` | `@parameterize` で 1 つの関数から複数のノードを作る |
 | `config_when` | `@config.when` で設定に応じて実装を切り替える |
@@ -178,9 +173,6 @@ src/
 │   ├── run.py        # Driver を組み立てて実行する
 │   ├── run_ui.py     # run.py と同じ実行を Hamilton UI 付きで行う
 │   └── visualize.py  # DAG を Graphviz で画像にする
-├── features/
-│   ├── dataflow.py
-│   └── run.py
 ├── validation/
 │   ├── dataflow.py
 │   └── run.py
@@ -203,7 +195,6 @@ src/
     └── run.py
 tests/
 ├── test_basic.py
-├── test_features.py
 ├── test_validation.py
 ├── test_parameterize.py
 ├── test_config_when.py
