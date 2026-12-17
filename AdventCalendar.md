@@ -10,8 +10,27 @@
 
 一番の特徴は、関数の定義がそのまま依存関係の定義になることです。
 
-{{PLACEHOLDER(basic/dataflow.py)}}
+```python
+# basic/dataflow.py
+def doubled(value: int) -> int:
+    """入力 value を 2 倍にする。"""
+    return value * 2
 
+
+def squared(value: int) -> int:
+    """入力 value を 2 乗する。"""
+    return value**2
+
+
+def total(doubled: int, squared: int) -> int:
+    """doubled と squared の合計。"""
+    return doubled + squared
+
+
+def cubed(value: int) -> int:
+    """入力 value を 3 乗する。"""
+    return value**3
+```
 
 `total`の引数名が`doubled`と`squared`なので、Hamiltonは「`total`は`doubled`と`squared`の結果を使う」と判断し、自動でDAG（有向非巡回グラフ）を組み立てます。組み立てと実行を担当するのがDriverで欲しい結果の名前を渡すとそれに必要な関数だけを実行してくれます。
 
@@ -25,11 +44,25 @@
 
 実行する側のコードはこちらです。Driverに`dataflow.py`を渡してDAGを組み立て、欲しい結果の名前（`total`）と入力の値（`value`）を指定して実行します。
 
-{{PLACEHOLDER(basic/run.py)}}
+```python
+# basic/run.py
+from hamilton import driver
+
+from basic import dataflow
+
+# dataflow.py の関数からデータフロー(DAG)を組み立てる。
+dr = driver.Builder().with_modules(dataflow).build()
+
+# 欲しいノードの名前と、入力の値を渡して実行する。
+result = dr.execute(["total"], inputs={"value": 3})
+print(result)
+```
 
 実行すると、`total`の結果が返ってきます。
 
-{{PLACEHOLDER(実行結果)}}
+```text
+{'total': 15}
+```
 
 `value`が3なので、2倍した6と2乗した9を足して15です。`doubled`や`squared`を呼び出すコードはどこにも書いていませんが、`total`に必要な関数としてHamiltonが実行してくれました。
 
@@ -120,7 +153,43 @@ Hamiltonは、既定では`execute()`のたびに必要な関数をすべて実�
 
 売上のCSVを読み込み、日ごとに合計し、税込みにしてCSVに書き出すパイプラインで試してみます。
 
-{{PLACEHOLDER(caching/dataflow.py)}}
+```python
+# caching/dataflow.py
+from typing import Any
+
+import pandas as pd
+from hamilton.function_modifiers import dataloader, datasaver
+from hamilton.io import utils
+
+
+# (データ, メタデータ) を返す。下流のノードに渡るのはデータだけ。
+@dataloader()
+def sales(sales_path: str) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """店舗ごとの売上を CSV から読み込む。"""
+    df = pd.read_csv(sales_path)
+    return df, utils.get_file_and_dataframe_metadata(sales_path, df)
+
+
+def daily_total(sales: pd.DataFrame) -> pd.Series:
+    """全店舗を合計した日ごとの売上。"""
+    return sales.sum(axis=1)
+
+
+def taxed_total(daily_total: pd.Series, tax_rate: float) -> pd.Series:
+    """税込みの売上。"""
+    return daily_total * (1 + tax_rate)
+
+
+# 書き出したファイルのメタデータを返す。
+@datasaver()
+def report(taxed_total: pd.Series, report_path: str) -> dict:
+    """税込みの売上を CSV に書き出す。"""
+    taxed_total.to_csv(report_path, header=["taxed_total"], index_label="day")
+    metadata: dict[str, Any] = utils.get_file_metadata(report_path)
+    return metadata
+```
+
+`@dataloader`と`@datasaver`は、ファイルなどの読み込みと書き出しを担当する関数に付けるデコレータです。どちらも、ファイルの場所やサイズなどのメタデータを返すように書きます。
 
 Driverの方はこうなります。
 
