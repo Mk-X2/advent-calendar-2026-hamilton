@@ -33,7 +33,7 @@
 
 `value`が3なので、2倍した6と2乗した9を足して15です。`doubled`や`squared`を呼び出すコードはどこにも書いていませんが、`total`に必要な関数としてHamiltonが実行してくれました。
 
-となると、関数同士がどうつながっているのか気になりますよね。Hamilton UIを使うと、DAGをブラウザで確認できます。コードの変更は、Driverに`HamiltonTracker`を足すだけです。
+となると、関数同士がどうつながっているのか気になりますよね。Hamilton UIを使うと、DAGをブラウザで確認できます。コードの変更はDriverに`HamiltonTracker`を足すだけです。
 
 ```python
 from hamilton_sdk import adapters
@@ -53,7 +53,7 @@ dr.execute(["total"], inputs={"value": 3})
 
 `value`から枝分かれした`doubled`と`squared`が、`total`に合流しています。引数名を合わせただけで、この形が組み上がりました。
 
-図には`cubed`もありますが、`total`の計算には必要ないので、今回は実行されていません。欲しい結果を指定すれば、必要なところだけを動かしてくれるわけです。
+図には`cubed`もありますが、`total`の計算には必要ないので、今回は実行されていません。指定した結果に必要なところだけを動かしてくれていますね。
 
 ## Apache Hamiltonの嬉しいところ
 これはあくまでも自分目線での話ですが、Apache Hamiltonを使ってみて以下の点が嬉しいです。
@@ -68,7 +68,9 @@ dr.execute(["total"], inputs={"value": 3})
 * `with_cache()`を付けると多くのパイプラインツールと同様に重い処理を再実行しなくても済む
 * パイプラインを実行しなくても、タスクの依存関係を図で確認できる（Luigiでは[依存関係を抽出してGraphvizで描くコードを自作](https://blog.nnn.dev/entry/luigi-pipeline-visualization)していました……）
 
-## 実行時アサーション
+それでは後ろ三つについて以下の例で確認してみましょう。
+
+### 実行時アサーション
 データ処理では、エラーは出ていないのに結果がおかしい、ということがよくあります。元のデータがおかしいこともあれば、悲しいことに自分のコードが間違っていることもあります（こちらは本来、単体テストで検出すべきことな気もしますが……）。Hamiltonでは、関数に`@check_output`を付けるだけで、その関数の出力を実行時に検証できるので、どちらの場合でも早めに気づきやすくなります。
 
 ```python
@@ -113,7 +115,7 @@ def answers(raw_answers: pd.DataFrame) -> pd.DataFrame:
 
 検証のコードが関数の中に混ざらないのも嬉しいところです。検証が動くのはDriver経由で実行したときだけなので、単体テストで関数を直接呼ぶ分には、今まで通り普通の関数として扱えます。
 
-## `with_cache()`
+### `with_cache()`
 Hamiltonは、既定では`execute()`のたびに必要な関数をすべて実行します。重い処理があると毎回待つことになりますが、Driverに`with_cache()`を付けると、前回と同じ計算は保存済みの結果で済ませてくれます。
 
 売上のCSVを読み込み、日ごとに合計し、税込みにしてCSVに書き出すパイプラインで試してみます。
@@ -148,7 +150,7 @@ dr = (
 
 ファイルの読み書きに`"recompute"`を指定しているのは、Hamiltonのキャッシュが**ファイルの中身や有無を見ない**からです。既定のままだと、入力のCSVを更新しても、ファイルのパスが同じなら読み直してくれません。
 
-### 中間生成物も残る
+#### 中間生成物も残る
 キャッシュは`.hamilton_cache`フォルダに保存され、最終結果だけではなく途中のノードの結果も残ります。そのため、次のようなことができます。
 
 * 途中のノードで失敗しても、原因を直して実行し直せば、成功していたところまでの結果は再利用される
@@ -156,7 +158,7 @@ dr = (
 
 一方で、人が見るためのファイルを残すのには向いていません。これについては「気になったところ」で触れます。
 
-## graphvizを使った可視化
+### graphvizを使った可視化
 以前Luigiを使っていたときは、`requires()`を再帰的にたどって依存関係を取り出し、Graphvizで描くコードを[自分で書いていました](https://blog.nnn.dev/entry/luigi-pipeline-visualization)。Hamiltonなら、基本的な図はメソッド1つで描けます。
 
 Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せます。パイプラインを実行する必要もありません。
@@ -169,7 +171,13 @@ Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せま
 
 ![totalに必要なノードだけのDAG](images/basic_total.png)
 
-実行には、Pythonの`graphviz`パッケージ（`apache-hamilton[visualization]`で入ります）と、Graphviz本体のインストールが必要です。
+DAG全体を見たいだけなら、コマンド1つでも出せます。Driverを書く必要もありません。
+
+```bash
+uv run hamilton view --output basic.png src/basic/dataflow.py
+```
+
+どちらの方法でも、Pythonの`graphviz`パッケージ（`apache-hamilton[visualization]`で入ります）と、Graphviz本体（macOSなら`brew install graphviz`）のインストールが必要です。
 
 ## さらに進んだ使い方
 ここまでに紹介したもの以外にも、次のような機能があります。動くサンプルを[リポジトリ](https://github.com/Mk-X2/advent-calendar-2026-hamilton)に置いています。
