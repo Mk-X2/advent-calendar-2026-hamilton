@@ -178,13 +178,13 @@ dr.visualize_execution(
 )
 ```
 
-`display_all_functions()`はDAG全体を、`visualize_execution()`は指定した結果に必要なノードだけを描きます。`deduplicate_inputs=True`は、同じ入力を1つにまとめて描くための指定です。
+`display_all_functions()`はDAG全体を、`visualize_execution()`は指定した結果に必要なノードだけを描きます。`deduplicate_inputs=True`は同じ入力を1つにまとめて描くための指定です。
 
 ![basicのDAG全体](images/basic_all.png)
 
 ![totalに必要なノードだけのDAG](images/basic_total.png)
 
-DAG全体を見たいだけなら、コマンド1つでも出せます。Driverを書く必要もありません。
+DAG全体を見たいだけならDriverを書かずともコマンド1つでも出せます。
 
 ```bash
 uv run hamilton view --output basic.png src/basic/dataflow.py
@@ -200,7 +200,7 @@ uv run hamilton view --output basic.png src/basic/dataflow.py
 * `@resolve`、`Parallelizable` / `Collect`（`dynamic`）：設定や実行時のデータに応じて、DAGの形を変える
 
 ## 気になったところ
-中間生成物を人が見やすい形で残すのに手間がいるのは面倒ですね……`with_cache()`でも残りはするのですが、ファイル名がハッシュ値なので、フォルダを見てもどれがどのノードの結果か分かりません。分かりやすい場所に残したいなら、ノードごとに`@datasaver`で書き出す必要があります。Luigiだと各タスクの出力ファイルを保存する設計になっているので後からバグの原因を探す時に助かることが多いです。
+中間生成物を人が見やすい形で残すのに手間がいるのは面倒に感じました。`with_cache()`でも残りはするのですが、ファイル名がハッシュ値なのでフォルダを見てもどれがどのノードの結果か分かりません。分かりやすい場所に残したいならノードごとに`@datasaver`で書き出す必要があります。Luigiだと各タスクの出力ファイルを保存する設計になっているので後からバグの原因を探す時に助かることが多いです。
 
 | | Luigi | Hamilton |
 | --- | --- | --- |
@@ -213,7 +213,7 @@ uv run hamilton view --output basic.png src/basic/dataflow.py
 
 Hamiltonのキャッシュキーはノード名・関数のソースコードのハッシュ・引数の値のハッシュから作られます（[`create_cache_key()`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/caching/cache_key.py#L58-L68)）。どれかが変わるとキーも変わりそのノードが再計算されるのですが、**補助関数の変更までは検知できない**ところが気になりました。これはHamiltonではノードの関数のみを[`source = inspect.getsource(source)`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/graph_types.py#L99)で取り出すので、その中の補助関数の変更を検知しないからです。
 
-また、モジュールを分けても関数名は全体で重複できません。`@subdag`を使えば接頭辞を付けて分けられるので名前空間としてはまあ十分なのですが、「Luigiなら`task_namespace`や出力先のルールを基底クラスに書いて、継承するだけで簡単に揃えられたのにな」とは思いました。ただの関数で書ける手軽さの裏返しなので仕方ないところかもしれません。
+また、モジュールを分けても関数名は全体で重複できません。`@subdag`を使えば接頭辞を付けて分けられるので名前空間としてはまあ十分なのですが、「Luigiなら`task_namespace`や出力先のルールを基底クラスに書いて、継承するだけで簡単に揃えられたのにな……」とは思いました。ただの関数で書ける手軽さの裏返しなので仕方ないところかもしれません。
 
 ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。
 
@@ -238,8 +238,8 @@ class QuestionStats(HamiltonTask):
 
 
 ## まとめ
-Apache Hamiltonは、普通のPythonの関数を書くだけで、依存関係の組み立てから実行、検証、キャッシュ、可視化までしてくれるライブラリでした。特に、Luigiでつらかった配線とテスト、そして自分でコードを書いていた可視化が楽になるのは嬉しいところです。
+Apache Hamiltonは、普通のPythonの関数を書くだけで、依存関係の組み立てから実行・検証・キャッシュ・可視化までしてくれるライブラリでした。特に、Luigiでつらかった配線とテストそして自分でコードを書いていた可視化が楽になるのは嬉しいところです。
 
-一方で、中間生成物を分かりやすい場所に残すことや、処理を大きな単位で分けて管理することは、Luigiの方が得意だと感じました。どちらかに乗り換えるというより、大枠はLuigi、タスクの中の計算はHamiltonという使い分けが良さそうです。小さな例では、うまく役割分担できました。
+一方で、中間生成物を分かりやすい場所に残すことや処理を大きな単位で分けて管理することは、Luigiの方が得意だと感じました。どちらかに乗り換えるというより大枠はLuigi、タスクの中の計算はHamiltonという使い分けが良さそうです。小さな例ではうまく役割分担できました。
 
 Hamiltonは関数を数個書くだけで試せるので配線やテストのつらさに心当たりのある方はぜひ触ってみてください。
