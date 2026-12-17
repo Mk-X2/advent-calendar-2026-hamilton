@@ -200,14 +200,14 @@ uv run hamilton view --output basic.png src/basic/dataflow.py
 
 Hamiltonのキャッシュキーはノード名・関数のソースコードのハッシュ・引数の値のハッシュから作られます（[`create_cache_key()`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/caching/cache_key.py#L58-L68)）。どれかが変わるとキーも変わりそのノードが再計算されるのですが、**補助関数の変更までは検知できない**ところが気になりました。これはHamiltonではノードの関数のみを[`source = inspect.getsource(source)`](https://github.com/apache/hamilton/blob/e84ed90b4428d777449b9bfc413ed86ee41a77c9/hamilton/graph_types.py#L99)で取り出すので、その中の補助関数の変更を検知しないからです。
 
-また、Luigiの`task_namespace`のような名前空間は基本的になく、モジュールを分けても関数名は全体で重複できないところも気になりました（`@subdag`を使えば接頭辞を付けて分けられます）。
+また、モジュールを分けても関数名は全体で重複できません。`@subdag`を使えば接頭辞を付けて分けられるので名前空間としてはまあ十分なのですが、「Luigiなら`task_namespace`や出力先のルールを基底クラスに書いて、継承するだけで簡単に揃えられたのにな」とは思いました。ただの関数で書ける手軽さの裏返しなので仕方ないところかもしれません。
 
-ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。まだ試せていませんが、公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
+ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。実際に[小さなパイプライン](https://github.com/Mk-X2/advent-calendar-2026-hamilton/tree/develop/src/with_luigi)を作ってみたところ、出力ファイルがあるタスクは飛ばされ、タスクの中の計算はただの関数のままテストできました。公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
 
 
 ## まとめ
 Apache Hamiltonは、普通のPythonの関数を書くだけで、依存関係の組み立てから実行、検証、キャッシュ、可視化までしてくれるライブラリでした。特に、Luigiでつらかった配線とテスト、そして自分でコードを書いていた可視化が楽になるのは嬉しいところです。
 
-一方で、中間生成物を分かりやすい場所に残すことや、処理を大きな単位で分けて管理することは、Luigiの方が得意だと感じました。どちらかに乗り換えるというより、大枠はLuigi、タスクの中の計算はHamiltonという使い分けが良さそうです。この組み合わせは、今後試してみたいと思います。
+一方で、中間生成物を分かりやすい場所に残すことや、処理を大きな単位で分けて管理することは、Luigiの方が得意だと感じました。どちらかに乗り換えるというより、大枠はLuigi、タスクの中の計算はHamiltonという使い分けが良さそうです。小さな例では、うまく役割分担できました。
 
-Hamiltonは関数を数個書くだけで試せるので、配線やテストのつらさに心当たりのある方は、ぜひ触ってみてください。
+Hamiltonは関数を数個書くだけで試せるので配線やテストのつらさに心当たりのある方はぜひ触ってみてください。
