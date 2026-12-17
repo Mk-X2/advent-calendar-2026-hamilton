@@ -82,7 +82,7 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 | `sales.csv` を更新 | 実行 | `daily_total`、`taxed_total` |
 
 - キャッシュはディスクに保存されるので、Driver を作り直しても引き継がれます。保存先の既定は `./.hamilton_cache` ですが、サンプルでは一時フォルダを使います。
-- キャッシュはファイルの中身や有無を見ません。出力ファイルがあれば完了とみなす luigi とは違う点です。`@dataloader` / `@datasaver` も既定ではキャッシュの対象なので、`with_cache()` に `default_loader_behavior="recompute"` と `default_saver_behavior="recompute"` を渡して、毎回実行しています。
+- キャッシュはファイルの中身や有無を見ません。出力ファイルがあれば完了とみなす Luigi とは違う点です。`@dataloader` / `@datasaver` も既定ではキャッシュの対象なので、`with_cache()` に `default_loader_behavior="recompute"` と `default_saver_behavior="recompute"` を渡して、毎回実行しています。
 
 ### Luigi と併用する(`with_luigi`)
 

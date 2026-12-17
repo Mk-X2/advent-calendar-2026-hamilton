@@ -10,6 +10,9 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 
+# Hamilton cache (with_cache)
+.hamilton_cache/
+
 # Secrets
 .env
 .env.*
