@@ -12,7 +12,7 @@ uv sync --locked
 
 ## 実行
 
-サンプルは 1 フォルダに 1 つで、どれも次の 2 ファイルでできています。
+サンプルは 1 フォルダに 1 つで、基本は次の 2 ファイルでできています。
 
 - `dataflow.py`: データフローの定義(ノードになる関数)
 - `run.py`: Driver を組み立てて実行するスクリプト
@@ -45,6 +45,10 @@ uv run python -m dynamic.run
 uv run python -m caching.run
 ```
 
+```bash
+uv run python -m with_luigi.run
+```
+
 | サンプル | 内容 |
 | --- | --- |
 | `basic` | 関数名がノード、引数名が依存になる、という基本 |
@@ -54,6 +58,7 @@ uv run python -m caching.run
 | `config_when` | `@config.when` で設定に応じて実装を切り替える |
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`)。ファイルの読み書きは `@dataloader` / `@datasaver` |
+| `with_luigi` | Luigi と併用する。タスクの分割と出力ファイルの管理は Luigi、タスクの中の計算は Hamilton |
 | `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
 
 ### DAG を動的に構築する(`dynamic`)
@@ -84,6 +89,21 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
 - キャッシュはディスクに保存されるので、Driver を作り直しても引き継がれます。保存先の既定は `./.hamilton_cache` ですが、サンプルでは一時フォルダを使います。
 - キャッシュはファイルの中身や有無を見ません。出力ファイルがあれば完了とみなす luigi とは違う点です。`@dataloader` / `@datasaver` も既定ではキャッシュの対象なので、`with_cache()` に `default_loader_behavior="recompute"` と `default_saver_behavior="recompute"` を渡して、毎回実行しています。
+
+### Luigi と併用する(`with_luigi`)
+
+解答データから回答が速すぎるユーザーを除き(`CleanAnswers`)、問題ごとに集計する(`QuestionStats`)パイプラインです。このサンプルだけ、データフローが 2 つあります。
+
+- `tasks.py`: Luigi のタスク。基底クラス `HamiltonTask` が、Driver の実行と CSV への保存を引き受けます。
+- `cleaning.py`、`scoring.py`: 各タスクの中身になる Hamilton のデータフロー。
+
+出力先は `task_namespace` ごとのフォルダに揃います。出力ファイルが残っているタスクは実行されないので、`question_stats.csv` だけを消すと `QuestionStats` だけが実行されます。`mean_seconds` という関数は両方のデータフローにありますが、Driver がタスクごとに別なので衝突しません。
+
+Hamilton の DAG は、タスクごとに Luigi を動かさずに描けます(Graphviz が必要です)。
+
+```bash
+uv run hamilton view --output scoring.png src/with_luigi/scoring.py
+```
 
 ## Hamilton UI で DAG を可視化する
 
@@ -183,6 +203,11 @@ src/
 ├── caching/
 │   ├── dataflow.py
 │   └── run.py
+├── with_luigi/
+│   ├── cleaning.py   # CleanAnswers の中身になるデータフロー
+│   ├── scoring.py    # QuestionStats の中身になるデータフロー
+│   ├── tasks.py      # Luigi のタスク定義
+│   └── run.py
 └── ui_tracking/
     └── run.py        # features/dataflow.py を Hamilton UI 付きで実行する
 tests/
@@ -192,7 +217,8 @@ tests/
 ├── test_parameterize.py
 ├── test_config_when.py
 ├── test_dynamic.py
-└── test_caching.py
+├── test_caching.py
+└── test_with_luigi.py
 ```
 
 `dataflow.py` には、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `run.py` 側で行います。

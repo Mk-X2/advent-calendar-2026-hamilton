@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "apache-hamilton[cli,pandera,sdk,ui,visualization]>=1.90.0",
+    "luigi>=3.8.1",
 ]
 
 [build-system]
@@ -22,6 +23,7 @@ module-name = [
     "parameterize",
     "ui_tracking",
     "validation",
+    "with_luigi",
 ]
 
 [tool.uv]
@@ -60,3 +62,9 @@ disallow_untyped_decorators = false
 [[tool.mypy.overrides]]
 module = ["hamilton.*", "hamilton_sdk.*"]
 ignore_missing_imports = true
+
+# luigi には型の付いていない関数が多く、タスクのパラメータも実行時に足される。
+[[tool.mypy.overrides]]
+module = ["with_luigi.*", "test_with_luigi"]
+disallow_untyped_calls = false
+disable_error_code = ["call-arg", "misc"]
