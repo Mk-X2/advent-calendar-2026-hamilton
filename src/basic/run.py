@@ -2,7 +2,7 @@
 
 from hamilton import driver
 
-from advent_calendar_2026_hamilton.basic import dataflow
+from basic import dataflow
 
 
 def main() -> None:
@@ -10,7 +10,7 @@ def main() -> None:
     dr = driver.Builder().with_modules(dataflow).build()
 
     # 欲しいノードの名前と、入力の値を渡して実行する。
-    result = dr.execute(["doubled", "squared", "total"], inputs={"value": 3})
+    result = dr.execute(["total"], inputs={"value": 3})
     print(result)
 
 

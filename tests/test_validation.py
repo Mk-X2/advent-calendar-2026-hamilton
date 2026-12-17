@@ -1,55 +1,43 @@
-import logging
-
 import pandas as pd
 import pytest
+from hamilton import driver
 from hamilton.data_quality.base import DataValidationError
 
-from advent_calendar_2026_hamilton.validation.run import build_driver
+from validation import dataflow as validation
 
 
-def _frame(**columns: list[float | None]) -> pd.DataFrame:
-    """スキーマを満たす 2 行のデータ。columns で列を上書きする。"""
-    valid: dict[str, list[float | None]] = {
-        "age": [0.1, 0.2],
-        "bmi": [0.1, 0.2],
-        "target": [100.0, 200.0],
-    }
-    return pd.DataFrame(valid | columns)
+@pytest.fixture
+def dr() -> driver.Driver:
+    return driver.Builder().with_modules(validation).build()
 
 
-def test_diabetes_dataset_passes_validation() -> None:
-    result = build_driver().execute(["raw_data", "target"])
+def test_normalized() -> None:
+    result = validation.normalized(pd.Series([90, 70, 50, 80]))
 
-    assert len(result["raw_data"]) == 442
-    assert result["target"].equals(result["raw_data"]["target"])
-
-
-def test_valid_frame_passes_validation() -> None:
-    result = build_driver().execute(["target"], overrides={"raw_data_raw": _frame()})
-
-    assert result["target"].tolist() == [100.0, 200.0]
+    assert result.tolist() == [0.9, 0.7, 0.5, 0.8]
 
 
-@pytest.mark.parametrize(
-    "broken",
-    [
-        _frame(age=[0.1, 2.0]),
-        _frame(bmi=[0.1, None]),
-        _frame(target=[-1.0, 200.0]),
-        _frame().drop(columns="bmi"),
-    ],
-    ids=["age_out_of_range", "bmi_null", "target_negative", "bmi_missing"],
-)
-def test_invalid_raw_data_fails(broken: pd.DataFrame) -> None:
+def test_check_output_is_skipped_when_called_directly() -> None:
+    result = validation.normalized(pd.Series([120, 50]))
+
+    assert result.tolist() == [1.2, 0.5]
+
+
+def test_check_output_fails_on_out_of_range_scores(dr: driver.Driver) -> None:
     with pytest.raises(DataValidationError):
-        build_driver().execute(["raw_data"], overrides={"raw_data_raw": broken})
+        dr.execute(["normalized"], inputs={"scores": pd.Series([120, 50])})
 
 
-def test_invalid_target_only_warns(caplog: pytest.LogCaptureFixture) -> None:
-    broken = _frame(target=[-1.0, 200.0])
+def test_pandera_schema_accepts_valid_answers(dr: driver.Driver) -> None:
+    raw_answers = pd.DataFrame({"user_id": ["alice"], "score": [92.0]})
 
-    with caplog.at_level(logging.WARNING):
-        result = build_driver().execute(["target"], overrides={"raw_data": broken})
+    result = dr.execute(["answers"], inputs={"raw_answers": raw_answers})
 
-    assert result["target"].tolist() == [-1.0, 200.0]
-    assert "[target:pandera_schema_validator] validator failed" in caplog.text
+    assert result["answers"].equals(raw_answers)
+
+
+def test_pandera_schema_fails_on_out_of_range_score(dr: driver.Driver) -> None:
+    raw_answers = pd.DataFrame({"user_id": ["alice"], "score": [120.0]})
+
+    with pytest.raises(DataValidationError):
+        dr.execute(["answers"], inputs={"raw_answers": raw_answers})

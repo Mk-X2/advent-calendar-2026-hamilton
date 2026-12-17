@@ -12,44 +12,48 @@ uv sync --locked
 
 ## 実行
 
-サンプルは 1 フォルダに 1 つで、どれも次の 2 ファイルでできています。
+サンプルは 1 フォルダに 1 つで、基本は次の 2 ファイルでできています。
 
 - `dataflow.py`: データフローの定義(ノードになる関数)
 - `run.py`: Driver を組み立てて実行するスクリプト
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.basic.run
+uv run python -m basic.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.features.run
+uv run python -m validation.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.decorators.run
+uv run python -m parameterize.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.dynamic.run
+uv run python -m config_when.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.caching.run
+uv run python -m dynamic.run
 ```
 
 ```bash
-uv run python -m advent_calendar_2026_hamilton.validation.run
+uv run python -m caching.run
+```
+
+```bash
+uv run python -m with_luigi.run
 ```
 
 | サンプル | 内容 |
 | --- | --- |
-| `basic` | 関数名がノード、引数名が依存になる、という基本 |
-| `features` | pandas の列(Series)ごとに関数を書く特徴量作成 |
-| `decorators` | `@check_output`(出力の検証)、`@parameterize`(ノードの量産)、`@config.when`(実装の切り替え) |
+| `basic` | 関数名がノード、引数名が依存になる、という基本。Hamilton UI と Graphviz での可視化もここにある |
+| `validation` | `@check_output` で出力を検証する。pandera のスキーマも使う |
+| `parameterize` | `@parameterize` で 1 つの関数から複数のノードを作る |
+| `config_when` | `@config.when` で設定に応じて実装を切り替える |
 | `dynamic` | DAG を動的に構築する。`@resolve`(設定からノードを作る)、`Parallelizable` / `Collect`(実行時にデータに応じて枝を増やす) |
 | `caching` | 入力もコードも前回と同じノードを実行せず、結果を再利用する(`with_cache`)。ファイルの読み書きは `@dataloader` / `@datasaver` |
-| `validation` | [Pandera](https://pandera.readthedocs.io/) のスキーマで DataFrame / Series を検証する(`@check_output(schema=...)`) |
-| `ui_tracking` | `features` のデータフローを Hamilton UI に送って可視化する(次節) |
+| `with_luigi` | Luigi と併用する。タスクの分割と出力ファイルの管理は Luigi、タスクの中の計算は Hamilton |
 
 ### DAG を動的に構築する(`dynamic`)
 
@@ -78,18 +82,22 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 | `sales.csv` を更新 | 実行 | `daily_total`、`taxed_total` |
 
 - キャッシュはディスクに保存されるので、Driver を作り直しても引き継がれます。保存先の既定は `./.hamilton_cache` ですが、サンプルでは一時フォルダを使います。
-- キャッシュはファイルの中身や有無を見ません。出力ファイルがあれば完了とみなす luigi とは違う点です。`@dataloader` / `@datasaver` も既定ではキャッシュの対象なので、`with_cache()` に `default_loader_behavior="recompute"` と `default_saver_behavior="recompute"` を渡して、毎回実行しています。
+- キャッシュはファイルの中身や有無を見ません。出力ファイルがあれば完了とみなす Luigi とは違う点です。`@dataloader` / `@datasaver` も既定ではキャッシュの対象なので、`with_cache()` に `default_loader_behavior="recompute"` と `default_saver_behavior="recompute"` を渡して、毎回実行しています。
 
-### Pandera でデータを検証する(`validation`)
+### Luigi と併用する(`with_luigi`)
 
-`@check_output` の `schema` に [Pandera](https://pandera.readthedocs.io/) のスキーマを渡すと、ノードの出力を検証できます。違反があった時の動きは `importance` で決まります。
+回答データから回答が速すぎるユーザーを除き(`CleanAnswers`)、問題ごとに集計する(`QuestionStats`)パイプラインです。このサンプルだけ、データフローが 2 つあります。
 
-| ノード | 検証の対象 | `importance` | 違反があった時 |
-| --- | --- | --- | --- |
-| `raw_data` | DataFrame(列ごとの型、範囲、欠損) | `fail` | `DataValidationError` で実行を止める |
-| `target` | Series | `warn` | 警告のログを出して続行する |
+- `tasks.py`: Luigi のタスク。抽象基底クラス `HamiltonTask` が、Driver の実行と CSV への保存を引き受けます。
+- `cleaning.py`、`scoring.py`: 各タスクの中身になる Hamilton のデータフロー。
 
-- `@check_output` を付けた関数は、検証前の値(`raw_data_raw`)、検証結果(`raw_data_pandera_schema_validator`)、検証後の値(`raw_data`)の 3 ノードになります。サンプルでは `overrides` で `raw_data_raw` を壊れたデータに差し替えて、検証が失敗する様子を見ています。
+出力先は `task_namespace` ごとのフォルダに揃います。出力ファイルが残っているタスクは実行されないので、`question_stats.csv` だけを消すと `QuestionStats` だけが実行されます。`mean_seconds` という関数は両方のデータフローにありますが、Driver がタスクごとに別なので衝突しません。
+
+Hamilton の DAG は、タスクごとに Luigi を動かさずに描けます(Graphviz が必要です)。
+
+```bash
+uv run hamilton view --output scoring.png src/with_luigi/scoring.py
+```
 
 ## Hamilton UI で DAG を可視化する
 
@@ -103,15 +111,32 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
 2. ブラウザで任意のユーザー名を入力し、「New Project」でプロジェクトを作成します。一覧に表示される Project ID を控えます。
 
-3. 別のターミナルで、Project ID とユーザー名を付けて `ui_tracking` サンプルを実行します。
+3. 別のターミナルで、Project ID とユーザー名を付けて `basic` サンプルの UI 版を実行します。
 
    ```bash
-   uv run python -m advent_calendar_2026_hamilton.ui_tracking.run --project-id 1 --username <ユーザー名>
+   uv run python -m basic.run_ui --project-id 1 --username <ユーザー名>
    ```
 
    実行ログに出る URL(`.../dashboard/project/1/runs/<run id>`)を開くと実行結果が、サイドバーの「Dataflow」を開くと DAG が表示されます。
 
-`ui_tracking/run.py` は `features/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
+`basic/run_ui.py` は `basic/run.py` に `HamiltonTracker` を足しただけです。ほかのサンプルも、同じように adapter を 1 つ足せば UI に送れます。
+
+## Graphviz で DAG を画像にする
+
+UI を起動しなくても、Driver から DAG を画像に書き出せます。[Graphviz](https://graphviz.org/download/) 本体(`dot` コマンド)は別途インストールが必要です。
+
+```bash
+brew install graphviz
+```
+
+```bash
+uv run python -m basic.visualize
+```
+
+- `images/basic_all.png`: DAG 全体(`display_all_functions()`)
+- `images/basic_total.png`: `total` を求めるときに実行されるノードだけ(`visualize_execution()`)
+
+どちらも DAG を組み立てるだけで、関数は実行しません。
 
 ## テスト
 
@@ -142,14 +167,19 @@ GitHub Actions(`.github/workflows/ci.yml`)が `develop` への push と Pull Req
 ## 構成
 
 ```
-src/advent_calendar_2026_hamilton/
+src/
 ├── basic/
 │   ├── dataflow.py   # データフローの定義
-│   └── run.py        # Driver を組み立てて実行する
-├── features/
+│   ├── run.py        # Driver を組み立てて実行する
+│   ├── run_ui.py     # run.py と同じ実行を Hamilton UI 付きで行う
+│   └── visualize.py  # DAG を Graphviz で画像にする
+├── validation/
 │   ├── dataflow.py
 │   └── run.py
-├── decorators/
+├── parameterize/
+│   ├── dataflow.py
+│   └── run.py
+├── config_when/
 │   ├── dataflow.py
 │   └── run.py
 ├── dynamic/
@@ -158,21 +188,24 @@ src/advent_calendar_2026_hamilton/
 ├── caching/
 │   ├── dataflow.py
 │   └── run.py
-├── validation/
-│   ├── dataflow.py
-│   └── run.py
-└── ui_tracking/
-    └── run.py        # features/dataflow.py を Hamilton UI 付きで実行する
+└── with_luigi/
+    ├── cleaning.py   # CleanAnswers の中身になるデータフロー
+    ├── scoring.py    # QuestionStats の中身になるデータフロー
+    ├── tasks.py      # Luigi のタスク定義
+    └── run.py
 tests/
 ├── test_basic.py
-├── test_features.py
-├── test_decorators.py
+├── test_validation.py
+├── test_parameterize.py
+├── test_config_when.py
 ├── test_dynamic.py
 ├── test_caching.py
-└── test_validation.py
+└── test_with_luigi.py
 ```
 
 `dataflow.py` には、ノードになる関数だけを置きます(Hamilton はモジュール内の公開関数をすべてノードとして扱うため)。Driver の組み立てや入力データの用意は `run.py` 側で行います。
+
+サンプルを追加するときは、`pyproject.toml` の `[tool.uv.build-backend]` の `module-name` にもフォルダ名を足します。
 
 ## サプライチェーン攻撃対策
 

@@ -1,9 +1,9 @@
-"""デコレータ: 設定を変えて同じデータフローを 2 回実行する。"""
+"""実装の切り替え: 設定を変えて、同じデータフローを 2 回実行する。"""
 
 import pandas as pd
 from hamilton import driver
 
-from advent_calendar_2026_hamilton.decorators import dataflow
+from config_when import dataflow
 
 
 def main() -> None:
@@ -12,7 +12,7 @@ def main() -> None:
     )
 
     for grading in ("strict", "lenient"):
-        # with_config の値で、@config.when の付いた実装が切り替わる。
+        # with_config の値で、使われる passed の実装が切り替わる。
         dr = (
             driver.Builder()
             .with_modules(dataflow)
@@ -20,10 +20,9 @@ def main() -> None:
             .build()
         )
 
-        result = dr.execute(["top_3", "passed", "pass_rate"], inputs={"scores": scores})
+        result = dr.execute(["passed", "pass_rate"], inputs={"scores": scores})
         print(f"--- grading={grading}")
-        print(result["top_3"])
-        print(result["passed"])
+        print(result["passed"].to_string())
         print(f"pass_rate={result['pass_rate']}")
 
 

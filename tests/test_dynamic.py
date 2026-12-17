@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from advent_calendar_2026_hamilton.dynamic.run import build_driver
+from dynamic.run import build_driver
 
 
 @pytest.fixture

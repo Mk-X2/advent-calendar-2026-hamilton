@@ -5,14 +5,24 @@ description = "Apache Hamilton sample project for Advent Calendar 2026"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "apache-hamilton[cli,sdk,ui]>=1.90.0",
-    "pandera[pandas]>=0.36.0",
-    "scikit-learn>=1.9.1",
+    "apache-hamilton[cli,pandera,sdk,ui,visualization]>=1.90.0",
+    "luigi>=3.8.1",
 ]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = [
+    "basic",
+    "caching",
+    "config_when",
+    "dynamic",
+    "parameterize",
+    "validation",
+    "with_luigi",
+]
 
 [tool.uv]
 required-version = ">=0.13.13"
@@ -48,5 +58,11 @@ strict = true
 disallow_untyped_decorators = false
 
 [[tool.mypy.overrides]]
-module = ["hamilton.*", "hamilton_sdk.*", "sklearn.*"]
+module = ["hamilton.*", "hamilton_sdk.*"]
 ignore_missing_imports = true
+
+# luigi には型の付いていない関数が多く、タスクのパラメータも実行時に足される。
+[[tool.mypy.overrides]]
+module = ["with_luigi.*", "test_with_luigi"]
+disallow_untyped_calls = false
+disable_error_code = ["call-arg", "misc"]

@@ -1,6 +1,6 @@
 from hamilton import driver
 
-from advent_calendar_2026_hamilton.basic import dataflow as basic
+from basic import dataflow as basic
 
 
 def test_doubled() -> None:
@@ -9,6 +9,10 @@ def test_doubled() -> None:
 
 def test_squared() -> None:
     assert basic.squared(3) == 9
+
+
+def test_cubed() -> None:
+    assert basic.cubed(3) == 27
 
 
 def test_total() -> None:
