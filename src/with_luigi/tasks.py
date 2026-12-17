@@ -4,6 +4,7 @@
 タスクの中の計算は Hamilton が担当する。
 """
 
+from abc import abstractmethod
 from pathlib import Path
 from types import ModuleType
 from typing import Any, ClassVar
@@ -17,7 +18,7 @@ from with_luigi import cleaning, scoring
 
 
 class HamiltonTask(luigi.Task):
-    """Hamilton のノードを 1 つ計算して、CSV に保存するタスクの基底クラス。
+    """Hamilton のノードを 1 つ計算して、CSV に保存するタスクの抽象基底クラス。
 
     出力先は output_dir/task_namespace/ノード名.csv に揃う。
     """
@@ -27,9 +28,9 @@ class HamiltonTask(luigi.Task):
     dataflow: ClassVar[ModuleType]
     node: str
 
+    @abstractmethod
     def dataflow_inputs(self) -> dict[str, Any]:
         """Hamilton のデータフローに渡す入力。"""
-        raise NotImplementedError
 
     def output(self) -> luigi.LocalTarget:
         path = Path(self.output_dir) / self.task_namespace / f"{self.node}.csv"

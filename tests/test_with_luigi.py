@@ -36,6 +36,15 @@ def _build(task: luigi.Task) -> bool:
     return bool(luigi.build([task], local_scheduler=True, log_level="WARNING"))
 
 
+def test_hamilton_task_requires_dataflow_inputs() -> None:
+    class Incomplete(HamiltonTask):
+        dataflow = scoring
+        node = "question_stats"
+
+    with pytest.raises(TypeError, match="dataflow_inputs"):
+        Incomplete(output_dir="data")  # type: ignore[abstract]
+
+
 def test_careless_users() -> None:
     mean_seconds = pd.Series({"alice": 21.0, "carol": 1.1})
 

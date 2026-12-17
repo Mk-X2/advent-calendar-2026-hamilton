@@ -93,7 +93,7 @@ Hamilton は既定では、`execute()` のたびに必要なノードをすべ�
 
 解答データから回答が速すぎるユーザーを除き(`CleanAnswers`)、問題ごとに集計する(`QuestionStats`)パイプラインです。このサンプルだけ、データフローが 2 つあります。
 
-- `tasks.py`: Luigi のタスク。基底クラス `HamiltonTask` が、Driver の実行と CSV への保存を引き受けます。
+- `tasks.py`: Luigi のタスク。抽象基底クラス `HamiltonTask` が、Driver の実行と CSV への保存を引き受けます。
 - `cleaning.py`、`scoring.py`: 各タスクの中身になる Hamilton のデータフロー。
 
 出力先は `task_namespace` ごとのフォルダに揃います。出力ファイルが残っているタスクは実行されないので、`question_stats.csv` だけを消すと `QuestionStats` だけが実行されます。`mean_seconds` という関数は両方のデータフローにありますが、Driver がタスクごとに別なので衝突しません。
