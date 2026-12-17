@@ -1,9 +1,9 @@
-# Apache Hamilton入門
+# LuigiユーザーがApache Hamiltonを使ってみた
 
 ## はじめに
 データパイプラインを書くとき、私はこれまでLuigiを使ってきました。中間生成物がファイルとして残るのは便利なのですが、タスク同士の配線や、テストのたびに入出力ファイルを差し替える作業がつらいと感じることもありました。そこで気になったのがApache Hamiltonです。Pythonの関数を書くだけで関数名と引数名から依存関係を組み立ててくれます。
 
-この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところをLuigiとも比べながらまとめます。Pythonでデータ処理を書いていてパイプラインツールに興味がある方向けの記事です。公式の方がチュートリアルは丁寧で正確だと思うので、（入門記事ならもっと他に書くべきことはあるかと思いますが）この記事では私が使ってみて詰まったところや嬉しかったところについて書いていきます。
+この記事では、Apache Hamiltonの基本的な使い方を紹介し、実際に使ってみて嬉しかったところと気になったところをLuigiとも比べながらまとめます。Pythonでデータ処理を書いていてパイプラインツールに興味がある方向けの記事です。公式の方がチュートリアルは丁寧で正確だと思うので、この記事では私が使ってみた感想を中心に書いていきます。
 
 ## Apache Hamiltonとは
 [Apache Hamilton](https://hamilton.apache.org/)は、Pythonの普通の関数でデータフローを書くためのライブラリです。現在はApache Incubatorで育成中のプロジェクトです。
@@ -163,9 +163,22 @@ dr = (
 
 Hamilton UIを起動しなくても、DriverからDAGを画像に書き出せます。パイプラインを実行する必要もありません。
 
-{{PLACEHOLDER(basic/visualize.py)}}
+```python
+dr = driver.Builder().with_modules(dataflow).build()
 
-`display_all_functions()`はDAG全体を、`visualize_execution()`は指定した結果に必要なノードだけを描きます。
+# DAG全体
+dr.display_all_functions("images/basic_all.png", deduplicate_inputs=True)
+
+# totalを求めるときに実行されるノードだけ
+dr.visualize_execution(
+    ["total"],
+    "images/basic_total.png",
+    inputs={"value": 3},
+    deduplicate_inputs=True,
+)
+```
+
+`display_all_functions()`はDAG全体を、`visualize_execution()`は指定した結果に必要なノードだけを描きます。`deduplicate_inputs=True`は、同じ入力を1つにまとめて描くための指定です。
 
 ![basicのDAG全体](images/basic_all.png)
 
@@ -202,7 +215,26 @@ Hamiltonのキャッシュキーはノード名・関数のソースコードの
 
 また、モジュールを分けても関数名は全体で重複できません。`@subdag`を使えば接頭辞を付けて分けられるので名前空間としてはまあ十分なのですが、「Luigiなら`task_namespace`や出力先のルールを基底クラスに書いて、継承するだけで簡単に揃えられたのにな」とは思いました。ただの関数で書ける手軽さの裏返しなので仕方ないところかもしれません。
 
-ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。実際に[小さなパイプライン](https://github.com/Mk-X2/advent-calendar-2026-hamilton/tree/develop/src/with_luigi)を作ってみたところ、出力ファイルがあるタスクは飛ばされ、タスクの中の計算はただの関数のままテストできました。公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
+ここはLuigiのようなオーケストレーターとApache Hamiltonを組み合わせると良さそうです。大きな単位の分割と中間生成物の保存はLuigiに任せ、各タスクの中の計算をHamiltonで書けば、関数名の重複は各タスクの中だけ気にすればよくなります。
+
+実際に、解答データから回答が速すぎるユーザーを除き、問題ごとに集計する[小さなパイプライン](https://github.com/Mk-X2/advent-calendar-2026-hamilton/tree/develop/src/with_luigi)を作ってみました。Driverの実行とCSVへの保存を基底クラス`HamiltonTask`にまとめておくと、各タスクはこれだけで書けます。
+
+```python
+@requires(CleanAnswers)
+class QuestionStats(HamiltonTask):
+    """問題ごとの正答率と平均解答時間を求める。"""
+
+    task_namespace = "scoring"
+    dataflow = scoring  # Hamiltonの関数を書いたモジュール
+    node = "question_stats"  # 欲しい結果の名前
+
+    def dataflow_inputs(self) -> dict[str, Any]:
+        return {"answers": pd.read_csv(self.input().path)}
+```
+
+`@requires(CleanAnswers)`はLuigiの機能で、前のタスクへの依存とパラメータの受け渡しを引き受けてくれます。
+
+出力先のルールは継承で揃い、出力ファイルがあるタスクは飛ばされ、タスクの中の計算はただの関数のままテストできました。公式でも[オーケストレーターのタスクの中からHamiltonを呼び出す使い方](https://hamilton.apache.org/get-started/why-hamilton/)が紹介されています。
 
 
 ## まとめ
