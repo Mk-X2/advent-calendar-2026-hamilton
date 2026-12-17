@@ -26,7 +26,7 @@ def daily_total(sales: pd.DataFrame) -> pd.Series:
 
 
 def taxed_total(daily_total: pd.Series, tax_rate: float) -> pd.Series:
-    """税込みの売上。tax_rate だけが変わった時は、計算はこのノードだけ実行される。"""
+    """税込みの売上。"""
     return daily_total * (1 + tax_rate)
 
 

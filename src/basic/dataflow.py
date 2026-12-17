@@ -20,5 +20,5 @@ def total(doubled: int, squared: int) -> int:
 
 
 def cubed(value: int) -> int:
-    """入力 value を 3 乗する。total は依存しないので、total だけなら実行されない。"""
+    """入力 value を 3 乗する。"""
     return value**3
